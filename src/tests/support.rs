@@ -32,6 +32,8 @@ use crate::values::ChannelState;
 /// dialer below replaces the network.
 pub(crate) const TEST_BASE_URL: &str = "ws://localhost:9";
 
+pub(crate) const TEST_APP_ID: &str = "app_0123456789abcdef0123456789abcdef";
+
 /// Room for this many bytes in each direction of an in-memory socket.
 const PIPE_CAPACITY: usize = 4 * 1024 * 1024;
 
@@ -232,7 +234,7 @@ pub(crate) fn options_with_provider(provider: CredentialProvider) -> ClientOptio
     ClientOptions {
         base_url: Some(TEST_BASE_URL.to_owned()),
         allow_insecure_loopback: true,
-        ..ClientOptions::new(provider)
+        ..ClientOptions::new(TEST_APP_ID, provider)
     }
 } // end fn options_with_provider
 

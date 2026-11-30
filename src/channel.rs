@@ -763,11 +763,16 @@ impl ChannelShared {
 
         validate_credentials(&credentials)?;
 
-        let url = credential_url(&self.client.base_url, &self.reference, &credentials);
+        let url = credential_url(
+            &self.client.base_url,
+            &self.client.app_id,
+            &self.reference,
+            &credentials,
+        );
 
         (self.client.dial)(url).await.map_err(|()| {
             CelerisError::Transport(
-                "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the credentials and the channel reference."
+                "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the app id, the credentials and the channel reference."
                     .to_owned(),
             )
         })

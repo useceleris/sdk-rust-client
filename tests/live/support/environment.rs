@@ -10,8 +10,9 @@ use std::sync::OnceLock;
 use std::time::Duration;
 use std::{env, fs};
 
-const REQUIRED: [&str; 3] = [
+const REQUIRED: [&str; 4] = [
     "CELERIS_WS_URL",
+    "CELERIS_APP_ID",
     "CELERIS_CLIENT_ID",
     "CELERIS_SIGNING_SECRET",
 ];
@@ -19,6 +20,7 @@ const REQUIRED: [&str; 3] = [
 /// The target stack. It has no `Debug`, so the secret cannot reach a log.
 struct Environment {
     websocket_url: String,
+    app_id: String,
     client_id: String,
     signing_secret: String,
     peer_websocket_url: Option<String>,
@@ -39,6 +41,10 @@ fn environment() -> &'static Environment {
 pub fn websocket_url() -> &'static str {
     &environment().websocket_url
 } // end fn websocket_url
+
+pub fn app_id() -> &'static str {
+    &environment().app_id
+} // end fn app_id
 
 pub fn client_id() -> &'static str {
     &environment().client_id
@@ -88,7 +94,7 @@ fn load() -> Environment {
 
     if !missing.is_empty() {
         panic!(
-            "{} not set. Put CELERIS_WS_URL, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET in the crate's .env (gitignored) or the environment.",
+            "{} not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET in the crate's .env (gitignored) or the environment.",
             missing.join(", ")
         );
     }
@@ -98,6 +104,7 @@ fn load() -> Environment {
     probe(&authority);
 
     Environment {
+        app_id: lookup("CELERIS_APP_ID").unwrap_or_default(),
         client_id: lookup("CELERIS_CLIENT_ID").unwrap_or_default(),
         signing_secret: lookup("CELERIS_SIGNING_SECRET").unwrap_or_default(),
         peer_websocket_url: lookup("CELERIS_WS_URL_PEER"),

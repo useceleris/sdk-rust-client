@@ -14,7 +14,7 @@
 //!     Ok(Credentials { payload: String::new(), signature: String::new() })
 //! });
 //!
-//! let client = Client::new(ClientOptions::new(provider))?;
+//! let client = Client::new(ClientOptions::new("app_0123456789abcdef0123456789abcdef", provider))?;
 //! let channel = client.channel("room-1")?;
 //! let chat = channel.segment("chat")?;
 //!
