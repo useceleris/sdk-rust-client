@@ -94,7 +94,7 @@ fn watch_state(channel: &Channel) {
 }
 ```
 
-A channel reference is 1 to 255 ASCII letters, digits, `-` or `_`. A segment id is any text that is not empty and has no CR or LF.
+A channel reference is 1 to 128 ASCII letters, digits, `-` or `_`. A segment id is any text that is not empty and has no CR or LF.
 
 ## Subscribing and receiving
 

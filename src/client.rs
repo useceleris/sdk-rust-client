@@ -207,7 +207,7 @@ impl Client {
 
     /// A handle for the channel with the given reference. It does no network
     /// work; each call returns a new channel with its own connection. It fails
-    /// with [`CelerisError::Configuration`] unless the reference is 1 to 255
+    /// with [`CelerisError::Configuration`] unless the reference is 1 to 128
     /// ASCII letters, digits, hyphens or underscores.
     pub fn channel(&self, reference: &str) -> Result<Channel, CelerisError> {
         if let Some(rule) = channel_reference_rule(reference) {

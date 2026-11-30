@@ -126,7 +126,7 @@ fn other_hosts_never_get_ws() {
 
 #[test]
 fn credential_urls_keep_the_path_and_encode_each_value_once() {
-    let reference = "a".repeat(255);
+    let reference = "a".repeat(128);
 
     for base_url in [
         "wss://example.test",
@@ -179,11 +179,11 @@ fn an_encoded_base_path_is_kept() {
 fn channel_reference_rule_is_exact() {
     assert_eq!(channel_reference_rule(""), Some("Must not be empty"));
     assert_eq!(channel_reference_rule("azAZ09-_"), None);
-    assert_eq!(channel_reference_rule(&"a".repeat(255)), None);
+    assert_eq!(channel_reference_rule(&"a".repeat(128)), None);
 
     assert_eq!(
-        channel_reference_rule(&"a".repeat(256)),
-        Some("Must be at most 255 characters")
+        channel_reference_rule(&"a".repeat(129)),
+        Some("Must be at most 128 characters")
     );
 
     for character in ["`", "{", "@", "[", "/", ":", " ", ".", "\n", "é", "%"] {

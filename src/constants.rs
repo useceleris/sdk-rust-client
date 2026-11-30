@@ -105,7 +105,7 @@ pub(crate) const MAXIMUM_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 pub(crate) const DEFAULT_SEGMENT_ID: &str = "default";
 
 // The longest channel reference the server accepts.
-pub(crate) const MAXIMUM_CHANNEL_REFERENCE_LENGTH: usize = 255;
+pub(crate) const MAXIMUM_CHANNEL_REFERENCE_LENGTH: usize = 128;
 
 // The command a presence query error names as its sub type (QUERY-01).
 pub(crate) const PRESENCE_LIST_COMMAND: &str = "PRES_LIST";
