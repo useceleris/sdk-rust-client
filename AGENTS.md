@@ -12,3 +12,9 @@ The protocol contract, the decisions that this crate's API traces to, and the ev
 - Listeners run on the blocking thread pool from the event queue, with no inbound queue (DEV-01). Dropping a returned future cancels the operation (LANG-02).
 - The runtime dependencies are `tokio`, `tokio-tungstenite`, `futures-util`, `rustls`, `rustls-native-certs` and `getrandom`. Add one only when the user authorizes it.
 - Run `make check` before completion and record the actual results. `make live` needs the realtime stack from `.env` and never runs by default. Do not publish.
+
+## Agent models
+
+- Claude Fable 5.2 is responsible for a feature: it plans, makes the decisions, reviews the work of the other agents and judges the result.
+- Claude Opus 5.5 and Claude Sonnet 5.5 do the exploration and the implementation that Fable 5.2 gives them.
+- If Fable 5.2 is not available, Claude Opus 5.5 takes its role.
