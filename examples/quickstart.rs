@@ -102,6 +102,7 @@ pub async fn run(
     // Close the channel on every path, also when a step fails.
     let outcome = async {
         channel.connect().await?;
+        tokio::time::sleep(Duration::from_secs(1)).await;
         chat.publish(text_payload("hello")).await?;
         tokio::time::timeout(Duration::from_secs(15), arrived.notified()).await?;
         let page = chat.presence_list(1, 100).await?;
