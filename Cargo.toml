@@ -22,6 +22,7 @@ exclude = [
   "Makefile",
   "AGENTS.md",
   "CONVENTIONS.md",
+  "docs/",
 ]
 
 [dependencies]
