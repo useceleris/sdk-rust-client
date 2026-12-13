@@ -13,21 +13,18 @@ The crate `useceleris-client` on crates.io has a GitHub trusted publisher with t
 | Workflow | `release.yml` |
 | Environment | `release` |
 
-The repository also has:
-
-- a protected `release` branch, which holds the reviewed source of each release;
-- a `release` environment with a required reviewer.
+The repository also has a `release` environment with a required reviewer.
 
 ## Prepare a release
 
 1. Make sure that `main` has the changes and that its CI passes.
 2. Make a `release-prep/x.y.z` branch from `main`.
 3. Set the final `x.y.z` version in `Cargo.toml`, three numbers without a suffix. Run `cargo check` so that `Cargo.lock` has the same version. The SDK version in message ids comes from `Cargo.toml`.
-4. Open a pull request from `release-prep/x.y.z` into `release`. Merge it after review.
+4. Open a pull request from `release-prep/x.y.z` into `main`. Merge it after review.
 
 ## Release
 
-1. In GitHub Actions, open **Release**. Click **Run workflow** and select the `release` branch. On any other branch, the workflow skips all jobs.
+1. In GitHub Actions, open **Release**. Click **Run workflow** and select the `main` branch. On any other branch, the workflow skips all jobs.
 2. The workflow:
    - checks that the version is final, and that it is not on crates.io and not tagged;
    - runs `make check` on Rust 1.88 and on stable, then `cargo publish --dry-run --locked`.
