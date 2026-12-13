@@ -19,7 +19,7 @@ use crate::support::signer::{Claims, Replay};
 use crate::support::wait::{await_body, await_channel_body, settle};
 
 /// The server keeps at most this many messages per segment for replay.
-const BACKLOG_CAPACITY: usize = 100;
+const BACKLOG_CAPACITY: usize = 256;
 
 /// Each delivery as its body and its message id.
 fn identified(recorder: &Recorder<Delivery>) -> Vec<(String, String)> {
@@ -113,9 +113,9 @@ async fn replays_in_publish_order() {
     assert_payloads(&delivered, &published);
 } // end fn replays_in_publish_order
 
-/// Edge: 105 published, the last 100 replayed.
+/// Edge: 261 published, the last 256 replayed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn replays_at_most_the_last_hundred_messages_of_a_segment() {
+async fn replays_at_most_the_last_256_messages_of_a_segment() {
     let reference = unique_channel_reference("replay-capacity");
     let publisher = connected(&reference, Claims::default()).await;
     let published = numbered("m", BACKLOG_CAPACITY + 5);
@@ -133,7 +133,7 @@ async fn replays_at_most_the_last_hundred_messages_of_a_segment() {
     settle().await;
 
     assert_payloads(&delivered, &published[published.len() - BACKLOG_CAPACITY..]);
-} // end fn replays_at_most_the_last_hundred_messages_of_a_segment
+} // end fn replays_at_most_the_last_256_messages_of_a_segment
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn replays_only_the_window_of_a_numeric_replay_claim() {

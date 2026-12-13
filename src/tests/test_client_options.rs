@@ -17,8 +17,9 @@ use crate::constants::MAXIMUM_COMMAND_BYTES;
 use crate::credentials::CredentialReason;
 use crate::errors::CelerisError;
 use crate::tests::support::{
-    DialBehaviour, FakeServer, Peer, ProviderLog, Recorder, client_with_server, delivery_frame,
-    error_recorder, keep_reading, settle, stall_writer, state_recorder, test_options, wait_until,
+    DialBehaviour, FakeServer, Peer, ProviderLog, Recorder, TEST_APP_ID, client_with_server,
+    delivery_frame, error_recorder, keep_reading, settle, stall_writer, state_recorder,
+    test_options, wait_until,
 };
 use crate::values::ChannelState;
 
@@ -28,7 +29,7 @@ const FIFTEEN_MINUTES: Duration = Duration::from_secs(15 * 60);
 
 const URL_REFUSED: &str = "Invalid connection URL. base_url must use wss://, or ws:// for a loopback host when allow_insecure_loopback is true.";
 
-const HANDSHAKE_FAILED: &str = "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the credentials and the channel reference.";
+const HANDSHAKE_FAILED: &str = "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the app id, the credentials and the channel reference.";
 
 /// The waits before each reconnect attempt with the jitter fixed at half:
 /// 250 ms doubling, capped at half of 30 s.
@@ -249,11 +250,49 @@ fn loopback_hosts_need_the_opt_in() {
     // The opt-in is false unless set.
     let absent = ClientOptions {
         base_url: Some("ws://localhost:8080".to_owned()),
-        ..ClientOptions::new(options.credential_provider.clone())
+        ..ClientOptions::new(TEST_APP_ID, options.credential_provider.clone())
     };
 
     assert_eq!(refusal(absent), configuration(URL_REFUSED));
 } // end fn loopback_hosts_need_the_opt_in
+
+#[test]
+fn the_app_id_is_required_and_checked_naming_the_field() {
+    let with_app_id = |app_id: &str| {
+        let (options, _log) = test_options();
+
+        refusal(ClientOptions {
+            app_id: app_id.to_owned(),
+            ..options
+        })
+    };
+
+    let rule = |rule: &str| configuration(&format!("Invalid client options. app_id: {rule}."));
+
+    assert_eq!(with_app_id("app_0123456789ABCDEF_x"), None);
+    assert_eq!(with_app_id(""), rule("Must not be empty"));
+
+    for app_id in ["app.x", "app-x", "app/x", "app x", "appé", "app%2E"] {
+        assert_eq!(
+            with_app_id(app_id),
+            rule("Must contain only ASCII letters, digits or underscores (_)"),
+            "{app_id}"
+        );
+    }
+} // end fn the_app_id_is_required_and_checked_naming_the_field
+
+#[test]
+fn an_app_id_failure_never_includes_the_value() {
+    let (options, _log) = test_options();
+
+    let error = refusal(ClientOptions {
+        app_id: "secret-looking.value".to_owned(),
+        ..options
+    })
+    .unwrap();
+
+    assert!(!error.to_string().contains("secret-looking"), "{error}");
+} // end fn an_app_id_failure_never_includes_the_value
 
 #[tokio::test(start_paused = true)]
 async fn a_loopback_url_with_the_opt_in_connects_there() {
@@ -273,7 +312,9 @@ async fn a_loopback_url_with_the_opt_in_connects_there() {
     let urls = server.urls.all();
     assert_eq!(urls.len(), 1);
     assert!(
-        urls[0].starts_with("ws://localhost:8080/channel/room-1?"),
+        urls[0].starts_with(&format!(
+            "ws://localhost:8080/channel/{TEST_APP_ID}.room-1?"
+        )),
         "{}",
         urls[0]
     );

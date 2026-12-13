@@ -4,7 +4,11 @@
 use crate::connection_url::{credential_url, validate_base_url};
 use crate::credentials::Credentials;
 use crate::errors::CelerisError;
-use crate::identifiers::channel_reference_rule;
+use crate::identifiers::{app_id_rule, channel_reference_rule};
+
+const APP_ID_CHARACTERS: &str = "Must contain only ASCII letters, digits or underscores (_)";
+
+const APP_ID: &str = "app_0123456789abcdef0123456789abcdef";
 
 const SCHEME: &str = "Invalid connection URL. base_url must use wss://, or ws:// for a loopback host when allow_insecure_loopback is true.";
 
@@ -126,7 +130,7 @@ fn other_hosts_never_get_ws() {
 
 #[test]
 fn credential_urls_keep_the_path_and_encode_each_value_once() {
-    let reference = "a".repeat(255);
+    let reference = "a".repeat(128);
 
     for base_url in [
         "wss://example.test",
@@ -134,11 +138,13 @@ fn credential_urls_keep_the_path_and_encode_each_value_once() {
         "wss://example.test/prefix///",
     ] {
         let base = validate_base_url(base_url, false).unwrap();
-        let url = credential_url(&base, &reference, &credentials("+/%=&識", "%2B"));
+        let url = credential_url(&base, APP_ID, &reference, &credentials("+/%=&識", "%2B"));
 
         assert_eq!(
             url,
-            format!("{base}/channel/{reference}?payload=%2B%2F%25%3D%26%E8%AD%98&signature=%252B")
+            format!(
+                "{base}/channel/{APP_ID}.{reference}?payload=%2B%2F%25%3D%26%E8%AD%98&signature=%252B"
+            )
         );
     }
 } // end fn credential_urls_keep_the_path_and_encode_each_value_once
@@ -157,8 +163,15 @@ fn credential_values_are_form_encoded() {
 
     for (value, encoded) in cases {
         assert_eq!(
-            credential_url("wss://example.test", "room", &credentials(value, value)),
-            format!("wss://example.test/channel/room?payload={encoded}&signature={encoded}"),
+            credential_url(
+                "wss://example.test",
+                APP_ID,
+                "room",
+                &credentials(value, value)
+            ),
+            format!(
+                "wss://example.test/channel/{APP_ID}.room?payload={encoded}&signature={encoded}"
+            ),
             "{value:?}"
         );
     }
@@ -170,8 +183,8 @@ fn an_encoded_base_path_is_kept() {
     assert_eq!(base, "wss://example.test/a%2Fb");
 
     assert_eq!(
-        credential_url(&base, "room", &credentials("p", "s")),
-        "wss://example.test/a%2Fb/channel/room?payload=p&signature=s"
+        credential_url(&base, APP_ID, "room", &credentials("p", "s")),
+        format!("wss://example.test/a%2Fb/channel/{APP_ID}.room?payload=p&signature=s")
     );
 } // end fn an_encoded_base_path_is_kept
 
@@ -179,11 +192,11 @@ fn an_encoded_base_path_is_kept() {
 fn channel_reference_rule_is_exact() {
     assert_eq!(channel_reference_rule(""), Some("Must not be empty"));
     assert_eq!(channel_reference_rule("azAZ09-_"), None);
-    assert_eq!(channel_reference_rule(&"a".repeat(255)), None);
+    assert_eq!(channel_reference_rule(&"a".repeat(128)), None);
 
     assert_eq!(
-        channel_reference_rule(&"a".repeat(256)),
-        Some("Must be at most 255 characters")
+        channel_reference_rule(&"a".repeat(129)),
+        Some("Must be at most 128 characters")
     );
 
     for character in ["`", "{", "@", "[", "/", ":", " ", ".", "\n", "é", "%"] {
@@ -194,3 +207,17 @@ fn channel_reference_rule_is_exact() {
         );
     }
 } // end fn channel_reference_rule_is_exact
+
+#[test]
+fn app_id_rule_is_exact() {
+    assert_eq!(app_id_rule(""), Some("Must not be empty"));
+    assert_eq!(app_id_rule("azAZ09_"), None);
+
+    for character in ["`", "{", "@", "[", "/", ":", " ", ".", "-", "\n", "é", "%"] {
+        assert_eq!(
+            app_id_rule(&format!("a{character}b")),
+            Some(APP_ID_CHARACTERS),
+            "{character:?}"
+        );
+    }
+} // end fn app_id_rule_is_exact

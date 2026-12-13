@@ -29,7 +29,7 @@ async fn fetch_credentials(channel_reference: String) -> Result<Credentials, Box
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let provider = CredentialProvider::new(|request| fetch_credentials(request.channel_reference));
-    let client = Client::new(ClientOptions::new(provider))?;
+    let client = Client::new(ClientOptions::new("app_0123456789abcdef0123456789abcdef", provider))?;
     let channel = client.channel("room-42")?;
     let chat = channel.segment("chat")?;
 
@@ -46,7 +46,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-[examples/quickstart.rs](examples/quickstart.rs) is the same flow as a complete program.
+`ClientOptions::new` takes the app id of your app and the credential provider. The app id is public, and all the API keys of an app share it. It has only ASCII letters, digits or underscores. `Client::new` returns `CelerisError::Configuration` for an app id that is not valid, before any network work. The SDK puts the app id and the channel reference in the URL: `/channel/{app id}.{channel reference}`.
+
+[examples/quickstart.rs](examples/quickstart.rs) is the same flow as a complete program. It reads `CELERIS_WS_URL` and `CELERIS_APP_ID`.
 
 ## Credentials
 
@@ -94,7 +96,7 @@ fn watch_state(channel: &Channel) {
 }
 ```
 
-A channel reference is 1 to 255 ASCII letters, digits, `-` or `_`. A segment id is any text that is not empty and has no CR or LF.
+A channel reference is 1 to 128 ASCII letters, digits, `-` or `_`. A segment id is any text that is not empty and has no CR or LF.
 
 ## Subscribing and receiving
 
@@ -355,7 +357,7 @@ fn local_client(provider: CredentialProvider) -> Result<Client, CelerisError> {
         // A local ws:// stack. Production uses the built-in wss:// endpoint.
         base_url: Some(String::from("ws://localhost:19002")),
         allow_insecure_loopback: true,
-        ..ClientOptions::new(provider)
+        ..ClientOptions::new("app_0123456789abcdef0123456789abcdef", provider)
     })
 }
 ```
@@ -374,7 +376,7 @@ Releases follow semantic versioning. Before 1.0.0, a minor release can change th
 
 ## Development
 
-`make check` runs rustfmt, clippy, the unit suites, the layout and surface tests, every code block of this README, and the documentation build. `make live` runs the acceptance suites against a real Celeris stack. They read `CELERIS_WS_URL`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from the environment or from a `.env` file that git ignores.
+`make check` runs rustfmt, clippy, the unit suites, the layout and surface tests, every code block of this README, and the documentation build. `make live` runs the acceptance suites against a real Celeris stack. They read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from the environment or from a `.env` file that git ignores.
 
 Read [CONVENTIONS.md](CONVENTIONS.md) before you contribute, and [SECURITY.md](SECURITY.md) before you report a vulnerability.
 

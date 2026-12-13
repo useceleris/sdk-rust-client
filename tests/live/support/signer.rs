@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, KeyInit, Mac};
-use sha2::Sha512;
+use sha2::Sha256;
 use useceleris_client::Credentials;
 
 use crate::support::environment::{client_id, signing_secret};
@@ -131,7 +131,7 @@ pub fn sign_with(client_id: &str, signing_secret: &str, claims: &Claims) -> Cred
 pub fn sign_raw(client_id: &str, signing_secret: &str, payload_text: &str) -> Credentials {
     let payload = STANDARD.encode(payload_text.as_bytes());
     let mut digest =
-        Hmac::<Sha512>::new_from_slice(signing_secret.as_bytes()).expect("HMAC takes any key");
+        Hmac::<Sha256>::new_from_slice(signing_secret.as_bytes()).expect("HMAC takes any key");
 
     // The digest covers the encoded payload text, as the server checks it.
     digest.update(payload.as_bytes());

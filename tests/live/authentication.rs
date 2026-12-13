@@ -1,8 +1,8 @@
 //! Credentials and authentication (catalogue section 2).
 
 use useceleris_client::{
-    CelerisError, ChannelState, CredentialProvider, CredentialReason, CredentialRequest,
-    Credentials,
+    CelerisError, ChannelState, ClientOptions, CredentialProvider, CredentialReason,
+    CredentialRequest, Credentials,
 };
 
 use crate::support::channels::{
@@ -10,7 +10,7 @@ use crate::support::channels::{
     unique_channel_reference,
 };
 use crate::support::collect::Recorder;
-use crate::support::environment::{client_id, signing_secret, websocket_url};
+use crate::support::environment::{app_id, client_id, signing_secret, websocket_url};
 use crate::support::signer::{ChannelScope, Claims, now_millis, sign, sign_raw, sign_with};
 use crate::support::wait::{EVENT_WAIT, eventually};
 
@@ -18,6 +18,10 @@ use crate::support::wait::{EVENT_WAIT, eventually};
 /// the channel failed (DEV-02: a refused handshake is never labelled an
 /// authorization failure).
 async fn assert_refused(case: &str, credentials: Credentials) {
+    assert_refused_for_app(case, app_id(), credentials).await;
+} // end fn assert_refused
+
+async fn assert_refused_for_app(case: &str, app_id: &str, credentials: Credentials) {
     let signature = credentials.signature.clone();
     let provider = CredentialProvider::new(move |_request| {
         let credentials = credentials.clone();
@@ -26,7 +30,10 @@ async fn assert_refused(case: &str, credentials: Credentials) {
     });
 
     let channel = open(
-        options(websocket_url(), provider),
+        ClientOptions {
+            app_id: app_id.to_owned(),
+            ..options(websocket_url(), provider)
+        },
         &unique_channel_reference("refused"),
     );
 
@@ -41,7 +48,7 @@ async fn assert_refused(case: &str, credentials: Credentials) {
         !message.contains(&signature),
         "{case}: the error leaks the credentials"
     );
-} // end fn assert_refused
+} // end fn assert_refused_for_app
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn connects_with_valid_credentials_and_receives_the_greetings() {
@@ -91,6 +98,16 @@ async fn refuses_an_invalid_signature_and_an_unknown_client_as_transport_failure
         assert_refused(case, credentials).await;
     }
 } // end fn refuses_an_invalid_signature_and_an_unknown_client_as_transport_failures
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn refuses_an_app_id_that_is_not_the_app_of_the_api_key_as_a_transport_failure() {
+    assert_refused_for_app(
+        "an app id of no app",
+        "app_00000000000000000000000000000000",
+        sign(&Claims::default()),
+    )
+    .await;
+} // end fn refuses_an_app_id_that_is_not_the_app_of_the_api_key_as_a_transport_failure
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn refuses_malformed_claims_as_transport_failures() {
