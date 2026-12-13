@@ -1,0 +1,106 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A crates.io version is immutable. A newer dispatch must not cancel an approved
+# upload.
+concurrency:
+  group: rust-client-release
+  cancel-in-progress: false
+
+jobs:
+  # The workflow file lives on main so that GitHub can dispatch it. A release
+  # runs only from the reviewed release branch.
+  release-version:
+    if: github.ref == 'refs/heads/release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify the release version
+        id: version
+        shell: bash
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "useceleris-client") | .version')
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The Cargo.toml version must be a final version X.Y.Z, not '$version'."
+            exit 1
+          fi
+
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -A "useceleris-release (https://github.com/useceleris)" "https://crates.io/api/v1/crates/useceleris-client/$version")
+          if [[ "$code" == 200 ]]; then
+            echo "useceleris-client $version is on crates.io. A version cannot be published twice; set a new version."
+            exit 1
+          elif [[ "$code" != 404 ]]; then
+            echo "crates.io answered $code for useceleris-client $version."
+            exit 1
+          fi
+
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null || status=$?
+          if [[ "$status" -eq 0 ]]; then
+            echo "Tag v$version exists; set a new version."
+            exit 1
+          elif [[ "$status" -ne 2 ]]; then
+            exit "$status"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # The same gate as ci.yml, on the oldest supported Rust and on stable, then a
+  # dry run of the package that crates.io receives.
+  check:
+    if: github.ref == 'refs/heads/release'
+    needs: release-version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: ["1.88", stable]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+          components: rustfmt, clippy
+      - run: rustc --version
+      - run: make check
+      - run: cargo publish --dry-run --locked
+
+  publish:
+    if: github.ref == 'refs/heads/release'
+    needs: [release-version, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # A required reviewer on the release environment approves the upload before
+    # the job gets the crates.io credential. It must match the environment of the
+    # trusted publisher on crates.io.
+    environment:
+      name: release
+      url: https://crates.io/crates/useceleris-client/${{ needs.release-version.outputs.version }}
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.release-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - name: Publish the approved crate
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      - name: Tag the release commit and make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

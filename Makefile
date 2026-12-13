@@ -4,7 +4,7 @@
 #                tests, the documentation snippets and the docs build
 #   make live    the acceptance suites against a real Celeris stack, from .env
 #
-# Releasing is `cargo publish`; nothing here does it.
+# The Release workflow publishes the crate; see docs/release.md.
 
 .PHONY: check live
 
