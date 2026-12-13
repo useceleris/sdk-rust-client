@@ -60,11 +60,12 @@ fn is_loopback(host: &str) -> bool {
 /// never reach an error, a log or a caller.
 pub(crate) fn credential_url(
     base_url: &str,
+    app_id: &str,
     channel_reference: &str,
     credentials: &Credentials,
 ) -> String {
     format!(
-        "{base_url}/channel/{channel_reference}?payload={}&signature={}",
+        "{base_url}/channel/{app_id}.{channel_reference}?payload={}&signature={}",
         form_encode(&credentials.payload),
         form_encode(&credentials.signature),
     )

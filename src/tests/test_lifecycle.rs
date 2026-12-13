@@ -19,7 +19,7 @@ use crate::tests::support::{
 };
 use crate::values::ChannelState;
 
-const HANDSHAKE_FAILED: &str = "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the credentials and the channel reference.";
+const HANDSHAKE_FAILED: &str = "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the app id, the credentials and the channel reference.";
 
 const PANIC_REPORT: &str = "A listener callback panicked; the channel recovered and kept running.";
 

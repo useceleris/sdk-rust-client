@@ -35,8 +35,10 @@ async fn channel_with(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn times_out_a_presence_query_at_a_1ms_presence_timeout_and_stays_connected() {
+    let proxy = DroppingProxy::start().await;
+
     let channel = channel_with(
-        websocket_url(),
+        proxy.url(),
         &unique_channel_reference("option-presence"),
         Claims::default(),
         |options| ClientOptions {
@@ -45,6 +47,10 @@ async fn times_out_a_presence_query_at_a_1ms_presence_timeout_and_stays_connecte
         },
     )
     .await;
+
+    // A local server can answer in less than 1 ms, so the query does not reach it.
+    proxy.blackhole_all();
+    settle().await;
 
     let result = segment(&channel, "room").presence_list(1, 10).await;
 

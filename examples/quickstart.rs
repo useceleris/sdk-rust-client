@@ -6,7 +6,8 @@
 //! To run this example:
 //!
 //! 1. Change `fetch_credentials` so that it calls your credential endpoint.
-//! 2. Set CELERIS_WS_URL to your Celeris endpoint.
+//! 2. Set CELERIS_WS_URL to your Celeris endpoint, and CELERIS_APP_ID to the
+//!    app id of your app.
 //! 3. Run `cargo run --example quickstart`.
 
 use std::error::Error;
@@ -44,7 +45,13 @@ async fn fetch_credentials(request: CredentialRequest) -> Result<Credentials, Pr
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let base_url = std::env::var("CELERIS_WS_URL")?;
-    let summary = run(&base_url, CredentialProvider::new(fetch_credentials)).await?;
+    let app_id = std::env::var("CELERIS_APP_ID")?;
+    let summary = run(
+        &base_url,
+        &app_id,
+        CredentialProvider::new(fetch_credentials),
+    )
+    .await?;
 
     println!(
         "example: ok delivered={} present={}",
@@ -57,13 +64,14 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
 /// Connects, publishes one message, receives it, and lists the segment.
 pub async fn run(
     base_url: &str,
+    app_id: &str,
     credential_provider: CredentialProvider,
 ) -> Result<Summary, Box<dyn Error + Send + Sync>> {
     let client = Client::new(ClientOptions {
         base_url: Some(base_url.to_owned()),
         // This permits a local ws:// stack. Production uses wss://.
         allow_insecure_loopback: true,
-        ..ClientOptions::new(credential_provider)
+        ..ClientOptions::new(app_id, credential_provider)
     })?;
 
     let started = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
@@ -94,6 +102,7 @@ pub async fn run(
     // Close the channel on every path, also when a step fails.
     let outcome = async {
         channel.connect().await?;
+        tokio::time::sleep(Duration::from_secs(1)).await;
         chat.publish(text_payload("hello")).await?;
         tokio::time::timeout(Duration::from_secs(15), arrived.notified()).await?;
         let page = chat.presence_list(1, 100).await?;

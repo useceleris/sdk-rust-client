@@ -12,11 +12,11 @@ use crate::constants::{
 };
 use crate::credentials::CredentialProvider;
 use crate::errors::{CelerisError, configuration_error, failure};
-use crate::identifiers::channel_reference_rule;
+use crate::identifiers::{app_id_rule, channel_reference_rule};
 use crate::random::random_fraction;
 
-/// Configures a [`Client`]. Only the credential provider is required; `None`
-/// keeps an option's default (CONFIG-01).
+/// Configures a [`Client`]. The app id and the credential provider are
+/// required; `None` keeps an option's default (CONFIG-01).
 ///
 /// ```
 /// use std::time::Duration;
@@ -25,11 +25,15 @@ use crate::random::random_fraction;
 /// # let provider = CredentialProvider::new(|_| async { Ok(Credentials { payload: "p".into(), signature: "s".into() }) });
 /// let options = ClientOptions {
 ///     connect_timeout: Some(Duration::from_secs(5)),
-///     ..ClientOptions::new(provider)
+///     ..ClientOptions::new("app_0123456789abcdef0123456789abcdef", provider)
 /// };
 /// ```
 #[derive(Clone, Debug)]
 pub struct ClientOptions {
+    /// The public id of your app: ASCII letters, digits or underscores. It is the
+    /// same for all the API keys of the app (APPID-01).
+    pub app_id: String,
+
     /// Fetches fresh credentials for every connection attempt.
     pub credential_provider: CredentialProvider,
 
@@ -66,9 +70,13 @@ pub struct ClientOptions {
 } // end struct ClientOptions
 
 impl ClientOptions {
-    /// Options with every default and the given provider.
-    pub fn new(credential_provider: CredentialProvider) -> ClientOptions {
+    /// Options with every default, the given app id and the given provider.
+    pub fn new(
+        app_id: impl Into<String>,
+        credential_provider: CredentialProvider,
+    ) -> ClientOptions {
         ClientOptions {
+            app_id: app_id.into(),
             credential_provider,
             base_url: None,
             allow_insecure_loopback: false,
@@ -101,6 +109,7 @@ impl fmt::Debug for Client {
 /// A client's validated options, with every default applied.
 #[derive(Clone)]
 pub(crate) struct ClientConfiguration {
+    pub(crate) app_id: String,
     pub(crate) credential_provider: CredentialProvider,
     pub(crate) base_url: String,
     pub(crate) connect_timeout: Duration,
@@ -118,14 +127,20 @@ pub(crate) struct ClientConfiguration {
 impl Client {
     /// Validates `options` and returns a client. It fails with
     /// [`CelerisError::Configuration`], which names every field that failed
-    /// and its rule: a timeout outside 1 ms to 15 minutes, a size of zero, a
-    /// maximum reconnect attempts outside 1 to 100, or a base URL that is not
-    /// `wss://`, or `ws://` for a loopback host when allowed.
+    /// and its rule: an app id that is empty or has a character other than an
+    /// ASCII letter, a digit or an underscore, a timeout outside 1 ms to 15
+    /// minutes, a size of zero, a maximum reconnect attempts outside 1 to 100,
+    /// or a base URL that is not `wss://`, or `ws://` for a loopback host when
+    /// allowed.
     pub fn new(options: ClientOptions) -> Result<Client, CelerisError> {
         const TIMEOUT_RULE: &str = "Must be from 1 ms to 15 minutes";
         const SIZE_RULE: &str = "Must be at least 1";
 
         let mut failures = Vec::new();
+
+        if let Some(rule) = app_id_rule(&options.app_id) {
+            failures.push(failure("app_id", rule));
+        }
 
         let timeouts = [
             ("connect_timeout", options.connect_timeout),
@@ -180,6 +195,7 @@ impl Client {
         let connect_timeout = options.connect_timeout.unwrap_or(DEFAULT_CONNECT_TIMEOUT);
 
         let configuration = ClientConfiguration {
+            app_id: options.app_id,
             credential_provider: options.credential_provider,
             base_url,
             connect_timeout,
@@ -207,7 +223,7 @@ impl Client {
 
     /// A handle for the channel with the given reference. It does no network
     /// work; each call returns a new channel with its own connection. It fails
-    /// with [`CelerisError::Configuration`] unless the reference is 1 to 255
+    /// with [`CelerisError::Configuration`] unless the reference is 1 to 128
     /// ASCII letters, digits, hyphens or underscores.
     pub fn channel(&self, reference: &str) -> Result<Channel, CelerisError> {
         if let Some(rule) = channel_reference_rule(reference) {

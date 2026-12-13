@@ -23,7 +23,7 @@ pub(crate) fn channel_reference_rule(reference: &str) -> Option<&'static str> {
     }
 
     if reference.len() > MAXIMUM_CHANNEL_REFERENCE_LENGTH {
-        return Some("Must be at most 255 characters");
+        return Some("Must be at most 128 characters");
     }
 
     let allowed =
@@ -35,3 +35,19 @@ pub(crate) fn channel_reference_rule(reference: &str) -> Option<&'static str> {
 
     None
 } // end fn channel_reference_rule
+
+/// Returns the rule that an app id breaks, or `None` (APPID-01).
+pub(crate) fn app_id_rule(app_id: &str) -> Option<&'static str> {
+    if app_id.is_empty() {
+        return Some("Must not be empty");
+    }
+
+    if !app_id
+        .bytes()
+        .all(|character| character.is_ascii_alphanumeric() || character == b'_')
+    {
+        return Some("Must contain only ASCII letters, digits or underscores (_)");
+    }
+
+    None
+} // end fn app_id_rule

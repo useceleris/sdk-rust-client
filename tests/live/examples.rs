@@ -4,7 +4,7 @@
 
 use useceleris_client::CredentialProvider;
 
-use crate::support::environment::websocket_url;
+use crate::support::environment::{app_id, websocket_url};
 use crate::support::signer::{Claims, sign};
 
 // The example's `main` and its placeholder endpoint are not used here.
@@ -26,7 +26,7 @@ async fn runs_the_quickstart() {
         async move { Ok(credentials) }
     });
 
-    let summary = quickstart::run(websocket_url(), provider)
+    let summary = quickstart::run(websocket_url(), app_id(), provider)
         .await
         .expect("the quickstart runs");
 

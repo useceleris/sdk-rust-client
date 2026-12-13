@@ -12,6 +12,7 @@ use useceleris_client::{
 };
 
 use crate::support::collect::Recorder;
+use crate::support::environment::app_id;
 use crate::support::environment::websocket_url;
 use crate::support::signer::{Claims, now_millis, sign};
 use crate::support::wait::await_body;
@@ -81,7 +82,7 @@ pub fn options(base_url: &str, credential_provider: CredentialProvider) -> Clien
     ClientOptions {
         base_url: Some(base_url.to_owned()),
         allow_insecure_loopback: true,
-        ..ClientOptions::new(credential_provider)
+        ..ClientOptions::new(app_id(), credential_provider)
     }
 } // end fn options
 

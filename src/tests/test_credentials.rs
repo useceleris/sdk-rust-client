@@ -20,7 +20,7 @@ use crate::values::ChannelState;
 const PROVIDER_FAILED: &str =
     "Credential acquisition failed: the credential provider returned an error or panicked.";
 
-const HANDSHAKE_FAILED: &str = "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the credentials and the channel reference.";
+const HANDSHAKE_FAILED: &str = "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the app id, the credentials and the channel reference.";
 
 fn channel_for(options: ClientOptions) -> (Channel, Arc<FakeServer>) {
     let (client, server) = client_with_server(options, 0.5);
